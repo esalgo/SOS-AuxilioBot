@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS AuxilioBot - Primeros Auxilios</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+
+    <header class="header">
+        <h1>🚑 SOS AuxilioBot</h1>
+        <p>Asistente de Primeros Auxilios — Instituto Médico Nacional</p>
+    </header>
+
+    <!-- Chat history accumulates here — do not clear on submit -->
+    <div class="chat-container">
+        <div id="messages" class="messages"></div>
+
+        <div id="loading" class="loading hidden">
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <p>SOS-AuxilioBot está escribiendo...</p>
+        </div>
+    </div>
+
+    <form id="chat-form" class="input-form">
+
+        <!-- Input/response mode selectors -->
+        <div class="selectors-row">
+            <div class="selector-group">
+                <span class="selector-label">Entrada</span>
+                <div class="mode-selector">
+                    <button type="button" class="input-mode-btn active" data-input-mode="text">
+                        📝 Texto
+                    </button>
+                    <button type="button" class="input-mode-btn" data-input-mode="voice">
+                        🎙️ Voz
+                    </button>
+                    <button type="button" class="input-mode-btn" data-input-mode="image">
+                        🖼️ Imagen+Texto
+                    </button>
+                </div>
+            </div>
+
+            <div class="selector-group">
+                <span class="selector-label">Respuesta</span>
+                <div class="mode-selector">
+                    <button type="button" class="response-mode-btn active" data-response-mode="text">
+                        💬 Texto
+                    </button>
+                    <button type="button" class="response-mode-btn" data-response-mode="audio">
+                        🔊 Audio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voice recorder — hidden by default, shown in voice mode -->
+        <div class="voice-recorder hidden" id="voice-section">
+            <button type="button" id="record-btn" class="record-btn">
+                🎤 Grabar voz
+            </button>
+            <div id="recording-status" class="recording-status hidden">
+                <span class="recording-dot"></span>
+                <span>Grabando...</span>
+            </div>
+        </div>
+
+        <!-- Image upload — hidden by default, shown in image mode -->
+        <div class="image-upload-container hidden" id="image-section">
+            <input type="file" id="image-upload" accept="image/*" class="image-input">
+            <label for="image-upload" class="image-label">📎 Adjuntar imagen</label>
+            <div id="image-preview" class="image-preview hidden"></div>
+        </div>
+
+        <!-- Audio file upload — shown alongside voice recorder in voice mode -->
+        <div class="audio-upload-container hidden" id="audio-section-upload">
+            <input
+                type="file"
+                id="audio-upload"
+                accept=".mp3,.wav,.ogg,.webm,.m4a,.mp4,.mp4a,.mpeg,.mpga"
+                class="audio-file-input"
+            >
+            <label for="audio-upload" class="audio-file-label">📁 Subir audio</label>
+            <div id="audio-file-preview" class="audio-file-preview hidden"></div>
+        </div>
+
+        <!-- Text input + send button -->
+        <div class="input-container">
+            <input
+                type="text"
+                id="message-input"
+                placeholder="Escribe tu mensaje..."
+                autocomplete="off"
+            >
+            <button type="submit" id="send-btn" class="send-btn">Enviar</button>
+        </div>
+    </form>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

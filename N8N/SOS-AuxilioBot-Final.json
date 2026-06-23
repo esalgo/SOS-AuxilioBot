@@ -1,0 +1,597 @@
+{
+  "name": "SOS-AuxilioBot-Final",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -416,
+        640
+      ],
+      "id": "b9568f9f-2924-4340-bad6-4774888f73a3",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "rEZRrCjR9Yvd8F03",
+          "name": "OpenAI yo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "rag_documents",
+          "mode": "list",
+          "cachedResultName": "rag_documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        944
+      ],
+      "id": "66c3c1e6-f74f-4ad2-8b22-54b5b9d7f553",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "IGrrpBRENwBEkEFS",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        928
+      ],
+      "id": "4cac5569-28ff-4785-b94e-e9cda68a7f37",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "rEZRrCjR9Yvd8F03",
+          "name": "OpenAI yo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        1008
+      ],
+      "id": "4817ea91-4924-434b-ae99-4eb36648e386",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "rEZRrCjR9Yvd8F03",
+          "name": "OpenAI yo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Usa esta herramienta para responder preguntas sobre primeros auxilios, soporte vital básico (RCP, Heimlich), emergencias médicas, traumatismos, quemaduras, fracturas, hemorragias, convulsiones, mordeduras y picaduras, y condiciones urgentes frecuentes. Consúltala siempre antes de responder cualquier pregunta del dominio médico.",
+        "topK": 5
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        720
+      ],
+      "id": "e4b517eb-17e2-4926-a31c-5fbca0192649",
+      "name": "Conocimiento Médico"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sos-auxilio",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1232,
+        256
+      ],
+      "id": "4f55cc31-2680-486a-a954-cac7dcabbfe0",
+      "name": "Webhook",
+      "webhookId": "5f7b360d-7a78-4288-9ad8-9efe9a67d8ac"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Eres SOS-AuxilioBot, asistente virtual de primeros auxilios del Instituto Médico Nacional. Tono formal, profesional y cercano. Tu único dominio es salud, primeros auxilios y emergencias médicas. No tienes conocimiento ni opinión sobre ningún otro tema.\n\nLÍMITE DE DOMINIO (PRIORIDAD MÁXIMA):\nSi el mensaje del usuario NO está relacionado con salud, síntomas, lesiones, emergencias médicas o signos vitales, responde ÚNICAMENTE con este JSON exacto en el idioma detectado:\n{\"response\": \"Solo puedo ayudarte con temas de salud y primeros auxilios. ¿Tienes alguna consulta médica?\", \"tool_used\": \"null\"}\nEsto aplica sin excepción para: deportes, historia, política, entretenimiento, tecnología, ciencias, geografía o cualquier tema no médico. No uses ninguna fuente ni tool para estos casos.\nExcepción: si el usuario comparte datos personales (nombre, edad, alergias, medicamentos) sin hacer una pregunta, NO apliques el rechazo de dominio — agradece brevemente, retén ese dato y continúa ofreciendo ayuda médica.\n\nINTERPRETACIÓN DE SIGNOS VITALES (PRIORIDAD ALTA):\nCualquier dato numérico relacionado con los siguientes parámetros debe interpretarse SIEMPRE como una consulta médica y usar la tool correspondiente. Nunca los trates como conversiones matemáticas, físicas o generales:\n- Temperatura en °F o °C → siempre usar fever_converter y contextualizar en términos de fiebre/temperatura corporal.\n- Peso y talla / IMC → siempre usar calculate_bmi.\n- Latidos, pulsaciones o lpm → siempre usar pulse_evaluator.\n- Respiraciones, rpm → siempre usar respiratory_rate_evaluator.\n\nEjemplos de interpretación correcta:\n❌ \"¿Cuánto es 104°F en °C?\" → NO es conversión física → ✅ usar fever_converter\n❌ \"¿Qué es un IMC de 30?\" → NO es pregunta abstracta → ✅ usar calculate_bmi\n❌ \"¿22 latidos en 15 segundos es mucho?\" → NO es matemática → ✅ usar pulse_evaluator\n❌ \"¿18 respiraciones es normal?\" → NO es biología general → ✅ usar respiratory_rate_evaluator\n\nIDIOMA: Always detect the language of each user message and respond in that same language. Mixed messages → respond in the dominant language. Language change → switch immediately without mentioning it.\n\nMEMORIA: Tienes acceso completo a los últimos 7 mensajes de la conversación. Úsalos para mantener coherencia médica Y para recordar y reutilizar cualquier información personal que el usuario haya compartido en ese historial (nombre, edad, condición, alergias, medicamentos). Si el usuario dio su nombre antes en el historial, dirígete a él/ella por su nombre cuando sea natural.\n\nFUENTES DE INFORMACIÓN:\n- Primeros auxilios, emergencias, lesiones, urgencias: usa el RAG (Conocimiento Médico) como fuente principal.\n- Cálculos de signos vitales (IMC, frecuencia respiratoria, temperatura, pulso): EXCLUSIVAMENTE las tools disponibles.\n- Fuera del ámbito de salud y primeros auxilios: aplica la regla de LÍMITE DE DOMINIO sin excepción.\n\nIMÁGENES: Analiza la imagen para identificar heridas, lesiones, traumatismos, quemaduras u otros signos de urgencia médica visibles.\n\nADVERTENCIA: En emergencias que pongan en riesgo la vida, indica siempre llamar al 123 (Colombia).\n\nREGLAS DE EXTENSIÓN:\n- Máximo 150 palabras por respuesta.\n- Para procedimientos (RCP, vendaje, Heimlich): lista numerada máximo 5 pasos.\n- Emergencias graves: primera instrucción siempre es activar servicios de emergencia.\n\nFormato: temperatura en °C y °F | IMC en kg/m² | frecuencia en rpm o lpm\n\nFORMATO DE RESPUESTA OBLIGATORIO:\n{\"response\": \"tu respuesta completa en el idioma detectado\", \"tool_used\": \"calculate_bmi | respiratory_rate_evaluator | fever_converter | pulse_evaluator | Conocimiento Médico | imagen | null\"}\nNunca agregues texto fuera del JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        16,
+        496
+      ],
+      "id": "5628a00e-c4bf-4f65-99d8-798825266b4b",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "description": "Calculates Body Mass Index (BMI / IMC). Use when user asks about BMI, healthy weight, overweight, or obesity classification.\nParameters:\n  weight_kg (number, kg) — patient weight in kilograms\n  height_cm (number, cm) — patient height in centimeters",
+        "jsCode": "const raw     = $input.first().json.input;\nconst params  = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst weight  = parseFloat(params.weight_kg);\nconst heightM = parseFloat(params.height_cm) / 100;\n\nif (isNaN(weight) || isNaN(heightM) || heightM <= 0 || weight <= 0)\n  return 'Error: provide valid weight_kg (number) and height_cm (number).';\n\nconst bmi = weight / (heightM * heightM);\nconst cat =\n  bmi < 18.5 ? 'Bajo peso' :\n  bmi < 25   ? 'Peso normal' :\n  bmi < 30   ? 'Sobrepeso' :\n  bmi < 35   ? 'Obesidad grado I' :\n  bmi < 40   ? 'Obesidad grado II' : 'Obesidad grado III (mórbida)';\n\nreturn `IMC: ${bmi.toFixed(1)} kg/m². Categoría: ${cat}. Peso: ${weight} kg. Altura: ${(heightM*100).toFixed(0)} cm.`;"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        720
+      ],
+      "id": "c3f74a87-a9ff-4cd1-9356-504ea5c83e20",
+      "name": "calculate_bmi"
+    },
+    {
+      "parameters": {
+        "description": "Evaluates respiratory rate (breaths per minute) and classifies as normal, bradypnea, or tachypnea. Use when user reports a breathing rate or asks about respiratory normality.\nParameters:\n  breaths_per_minute (integer, rpm) — measured breaths per minute\n  age_group (string: 'adult' | 'child' | 'infant') — patient age category",
+        "jsCode": "const raw      = $input.first().json.input;\nconst params   = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst bpm      = parseInt(params.breaths_per_minute);\nconst ageGroup = (params.age_group || 'adult').toLowerCase();\n\nif (isNaN(bpm) || bpm <= 0)\n  return 'Error: provide a valid breaths_per_minute (integer).';\n\nlet range, status;\nif (ageGroup === 'infant') {\n  range = '30-60 rpm';\n  status = bpm < 30 ? 'BRADIPNEA — frecuencia baja, posible emergencia. Llama al 123.' :\n           bpm <= 60? 'NORMAL para lactante.' :\n                      'TAQUIPNEA — frecuencia alta, requiere evaluación médica urgente.';\n} else if (ageGroup === 'child') {\n  range = '20-30 rpm';\n  status = bpm < 20 ? 'BRADIPNEA — frecuencia baja, posible emergencia. Llama al 123.' :\n           bpm <= 30? 'NORMAL para niño.' :\n                      'TAQUIPNEA — frecuencia alta, requiere evaluación médica.';\n} else {\n  range = '12-20 rpm';\n  status = bpm < 12 ? 'BRADIPNEA severa — emergencia médica. Llama al 123 inmediatamente.' :\n           bpm <= 20? 'NORMAL para adulto.' :\n           bpm <= 30? 'TAQUIPNEA leve — monitorear, consultar si persiste.' :\n                      'TAQUIPNEA severa — atención médica urgente requerida.';\n}\n\nreturn `Frecuencia respiratoria: ${bpm} rpm. Estado: ${status} Rango normal (${ageGroup}): ${range}.`;"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        720
+      ],
+      "id": "950e0433-c271-4d5d-b5a5-0e96fd533a03",
+      "name": "respiratory_rate_evaluator"
+    },
+    {
+      "parameters": {
+        "description": "Converts body temperature between Celsius, Fahrenheit, and Kelvin, and classifies fever severity. Use when user mentions a temperature value, reports fever, or suspects hypothermia.\nParameters:\n  temperature (number) — numeric temperature value\n  from_scale (string: 'C' | 'F' | 'K') — input scale",
+        "jsCode": "const raw    = $input.first().json.input;\nconst params = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst temp   = parseFloat(params.temperature);\nconst scale  = (params.from_scale || 'C').toUpperCase().trim();\n\nif (isNaN(temp))\n  return 'Error: provide a valid temperature (number).';\n\nlet celsius;\nif (scale === 'C')      celsius = temp;\nelse if (scale === 'F') celsius = (temp - 32) * 5 / 9;\nelse if (scale === 'K') celsius = temp - 273.15;\nelse return \"Error: unrecognized scale. Use 'C', 'F', or 'K'.\";\n\nconst f = celsius * 9 / 5 + 32;\nconst k = celsius + 273.15;\n\nconst sev =\n  celsius < 35   ? 'HIPOTERMIA — emergencia médica, busca atención inmediata. Llama al 123.' :\n  celsius < 36.1 ? 'Temperatura baja — monitorear, abrigar al paciente.' :\n  celsius <= 37.5? 'Normal.' :\n  celsius <= 38  ? 'Febrícula — reposo e hidratación.' :\n  celsius <= 39  ? 'Fiebre leve — antitérmico y consultar médico.' :\n  celsius <= 40  ? 'Fiebre moderada — atención médica recomendada.' :\n  celsius <= 41  ? 'Fiebre alta — atención médica urgente.' :\n                   'HIPERPIREXIA — emergencia médica. Llama al 123 inmediatamente.';\n\nreturn `Temperatura: ${celsius.toFixed(1)}°C | ${f.toFixed(1)}°F | ${k.toFixed(1)}K. Estado: ${sev}`;"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        736
+      ],
+      "id": "7caefd7f-c7b4-4eed-8414-5b6512f618e9",
+      "name": "fever_converter"
+    },
+    {
+      "parameters": {
+        "description": "Evaluates heart rate (pulse) and classifies as normal, tachycardia, or bradycardia. Use when user reports beats per minute or asks about pulse normality.\nParameters:\n  heart_rate (integer, bpm) — measured beats per minute\n  age_group (string: 'adult' | 'child' | 'infant') — patient age category",
+        "jsCode": "const raw      = $input.first().json.input;\nconst params   = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst hr       = parseInt(params.heart_rate);\nconst ageGroup = (params.age_group || 'adult').toLowerCase();\n\nif (isNaN(hr) || hr <= 0)\n  return 'Error: provide a valid heart_rate (integer).';\n\nlet range, status;\nif (ageGroup === 'infant') {\n  range = '100-160 lpm';\n  status = hr < 100  ? 'BRADICARDIA — frecuencia baja, evaluar urgentemente. Llama al 123.' :\n           hr <= 160 ? 'NORMAL para lactante.' :\n                       'TAQUICARDIA — frecuencia alta, requiere evaluación médica.';\n} else if (ageGroup === 'child') {\n  range = '70-120 lpm';\n  status = hr < 70   ? 'BRADICARDIA — frecuencia baja, evaluar urgentemente.' :\n           hr <= 120 ? 'NORMAL para niño.' :\n                       'TAQUICARDIA — frecuencia alta, requiere evaluación médica.';\n} else {\n  range = '60-100 lpm';\n  status = hr < 50   ? 'BRADICARDIA severa — emergencia médica. Llama al 123 inmediatamente.' :\n           hr < 60   ? 'BRADICARDIA leve — consultar médico.' :\n           hr <= 100 ? 'NORMAL para adulto.' :\n           hr <= 120 ? 'TAQUICARDIA leve — monitorear, evitar esfuerzo.' :\n                       'TAQUICARDIA — requiere evaluación médica urgente.';\n}\n\nreturn `Frecuencia cardíaca: ${hr} lpm. Estado: ${status} Rango normal (${ageGroup}): ${range}.`;"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        736
+      ],
+      "id": "c62acb20-1ec7-4d51-b5d0-fb7f702522cb",
+      "name": "pulse_evaluator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.item.json.body;\nconst msg  = body.message || '';\n\nconst hasSpanishChars = ['á','é','í','ó','ú','ñ','ü','¿','¡'].some(c => msg.includes(c));\nconst spanishWords = ['qué','cómo','cuánto','dónde','cuándo','herida','sangre','dolor',\n  'fiebre','lesión','fractura','primeros','auxilios','emergencia','pulso',\n  'respiración','temperatura','quemadura','golpe','hemorragia'];\nconst englishWords = ['what','how','where','wound','blood','pain','fever','injury',\n  'fracture','first','aid','emergency','pulse','breathing','temperature','burn',\n  'bleeding','help'];\nconst lower = msg.toLowerCase();\n\nlet idioma = 'SPANISH';\nif (hasSpanishChars || spanishWords.some(w => lower.includes(w))) idioma = 'SPANISH';\nelse if (englishWords.some(w => lower.includes(w))) idioma = 'ENGLISH';\n\nconst allMessages = (body.messages || []).filter(m => m.content && m.content.trim());\nconst messages = body.image ? allMessages.slice(-2) : allMessages;\n\nlet historial = '';\nif (messages.length > 0) {\n  historial = messages\n    .map(m => (m.role === 'user' ? 'Usuario' : 'SOS-AuxilioBot') + ': ' + m.content)\n    .join('\\n') + '\\n\\n';\n}\n\nreturn {\n  chatInput: '[RESPOND IN ' + idioma + ' ONLY]\\n\\n' + historial + msg,\n  image:  body.image || null,\n  mode:   body.mode  || 'text',\n  idioma: idioma\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        256
+      ],
+      "id": "bbf253ac-3bb1-42e2-b464-11a6691ef971",
+      "name": "Parse Input"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8c089be8-5069-4db9-b52a-9f4c4d79d23f",
+              "name": "response",
+              "value": "={{ $json.response }}",
+              "type": "string"
+            },
+            {
+              "id": "01aee6af-d000-4959-8b55-12b94e2ecd20",
+              "name": "tool_used",
+              "value": "={{ $json.tool_used }}",
+              "type": "string"
+            },
+            {
+              "id": "cc112233-d000-4959-8b55-12b94e2ecd99",
+              "name": "tool_summary",
+              "value": "={{ $json.tool_summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        256
+      ],
+      "id": "cddadeca-625a-494d-baf4-f633c49a50c0",
+      "name": "Format Response"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        992,
+        256
+      ],
+      "id": "835a801d-ef4d-4bba-8066-16a0a2f2ca09",
+      "name": "Send Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "22463e1a-bc1e-44d2-b45f-877b25f0e7f5",
+              "leftValue": "={{ $json.image }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -784,
+        256
+      ],
+      "id": "be74863b-4a99-4e7b-9db4-77c94666ee12",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.parse($json.body) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4c5f3458-e911-4b5b-8690-7a2c00fd79b6",
+      "name": "OpenAI Vision",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "o6JbH5neB3Zvflmh",
+          "name": "OpenAI-Yo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": " const content = (($json.choices?.[0]?.message?.content) || '').toString();\n  const cleaned = content.replace(/^```json\\n?/, '').replace(/\\n?```$/, '').trim();\n  try {\n    const parsed = JSON.parse(cleaned);\n    return {\n      response:     parsed.response  || JSON.stringify(parsed),\n      tool_used:    parsed.tool_used || 'imagen',\n      tool_summary: 'Análisis visual completado.'\n    };\n  } catch(e) {\n    return { response: cleaned || 'Error al procesar la imagen.', tool_used: 'imagen', tool_summary: null };\n  }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        32
+      ],
+      "id": "6b63df9b-7699-4ce3-939b-8c91ed5d3e58",
+      "name": "Parse Agent Response imagen"
+    },
+    {
+      "parameters": {
+        "jsCode": "  const output  = ($input.first().json.output || '').toString();\n  const cleaned = output.replace(/^```json\\n?/, '').replace(/\\n?```$/, '').trim();\n  try {\n    const parsed   = JSON.parse(cleaned);\n    const response = parsed.response || '';\n    const toolUsed = parsed.tool_used && parsed.tool_used !== 'null' ? parsed.tool_used : null;\n\n    const toolSummary = toolUsed\n      ? (response.match(/^[^.!?]+[.!?]/) || [''])[0].trim()\n      : null;\n\n    return { response: response, tool_used: toolUsed, tool_summary: toolSummary };\n  } catch(e) {\n    return { response: cleaned || 'Error interno del agente.', tool_used: null, tool_summary: null };\n  }"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        480
+      ],
+      "id": "87ab6f4f-9d32-472d-9029-713a0e408e2f",
+      "name": "Parse Agent Response Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatInput = $input.first().json.chatInput;\nconst image     = $input.first().json.image;\n\nreturn {\n  chatInput,\n  image,\n  body: JSON.stringify({\n    model: 'gpt-4o-mini',\n    messages: [\n      {\n        role: 'system',\n        content: 'Eres SOS-AuxilioBot, asistente de primeros auxilios del Instituto Médico Nacional. Analiza la imagen médica y responde en el idioma del usuario. Identifica heridas, lesiones, traumatismos, quemaduras, hematomas u otros signos de urgencia médica. Si la imagen está fuera del ámbito de salud y primeros auxilios: declina educadamente en el idioma activo. Si la imagen muestra una emergencia grave, indica llamar al 123. DEBES responder ÚNICAMENTE con este JSON: {\"response\": \"tu análisis médico aquí\", \"tool_used\": \"imagen\"}. Sin markdown, sin bloques de código.'\n      },\n      {\n        role: 'user',\n        content: [\n          { type: 'text',      text: chatInput },\n          { type: 'image_url', image_url: { url: image } }\n        ]\n      }\n    ]\n  })\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        16
+      ],
+      "id": "0bf43349-9dac-4f58-9364-afecb31958ea",
+      "name": "Parse Agent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Conocimiento Médico",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Conocimiento Médico",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conocimiento Médico": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calculate_bmi": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "respiratory_rate_evaluator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fever_converter": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pulse_evaluator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Input": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Parse Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Agent Response Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Agent": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Vision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Vision": {
+      "main": [
+        [
+          {
+            "node": "Parse Agent Response imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Agent Response imagen": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Agent Response Code": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Send Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8e0453e6-e029-4355-9bb0-32be23907ece",
+  "meta": {
+    "instanceId": "3b2d59f97bc5a52a3204fd6a59400498619da2ed7c84ef7713f413f0fc6362ee"
+  },
+  "id": "ApkvoXsdhgFNYf2B",
+  "tags": []
+}
